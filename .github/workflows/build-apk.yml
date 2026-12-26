@@ -31,30 +31,52 @@ jobs:
           
           cat << 'EOF' > tts-bridge.js
           <script>
-            document.addEventListener('deviceready', () => {
-              if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.TextToSpeech) {
-                const TTS = window.Capacitor.Plugins.TextToSpeech;
-                window.speechSynthesis.speak = function(utterance) {
-                  TTS.speak({
-                    text: utterance.text,
+            (function() {
+              function getTTS() {
+                return window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.TextToSpeech;
+              }
+              if (!window.speechSynthesis) {
+                window.speechSynthesis = {};
+              }
+              if (!window.SpeechSynthesisUtterance) {
+                window.SpeechSynthesisUtterance = function(text) {
+                  this.text = text || '';
+                  this.lang = 'en-US';
+                  this.rate = 1.0;
+                  this.pitch = 1.0;
+                  this.volume = 1.0;
+                };
+              }
+              window.speechSynthesis.speak = function(utterance) {
+                const tts = getTTS();
+                if (tts) {
+                  tts.speak({
+                    text: typeof utterance === 'string' ? utterance : (utterance.text || ''),
                     lang: utterance.lang || 'en-US',
                     rate: utterance.rate || 1.0,
                     pitch: utterance.pitch || 1.0,
                     volume: utterance.volume || 1.0
-                  });
-                };
-                window.speechSynthesis.cancel = function() {
-                  TTS.stop();
-                };
-              }
-            });
+                  }).catch(err => console.error('TTS Error:', err));
+                }
+              };
+              window.speechSynthesis.cancel = function() {
+                const tts = getTTS();
+                if (tts) tts.stop();
+              };
+              window.speechSynthesis.getVoices = function() { return []; };
+            })();
           </script>
           EOF
           
-          sed -i '/<\/body>/e cat tts-bridge.js' www/index.html
+          sed -i '/<\/head>/e cat tts-bridge.js' www/index.html || sed -i '/<\/body>/e cat tts-bridge.js' www/index.html
           
           npx cap init "Flashcard3Bahasa" "com.flashcard.tigabahasa" --web-dir www
           npx cap add android
+
+      - name: Benarkan Autoplay Audio dalam Android WebView
+        run: |
+          MAIN_ACT=$(find android/app/src/main/java -name "MainActivity.java")
+          sed -i 's/super.onCreate(savedInstanceState);/super.onCreate(savedInstanceState); this.bridge.getWebView().getSettings().setMediaPlaybackRequiresUserGesture(false);/' "$MAIN_ACT"
 
       - name: Bina fail APK
         run: |

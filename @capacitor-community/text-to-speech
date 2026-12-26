@@ -1,0 +1,6 @@
+- name: Sediakan projek Capacitor & Android
+        run: |
+          npm init -y
+          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor-community/text-to-speech
+          npx cap init "Flashcard3Bahasa" "com.flashcard.tigabahasa" --web-dir www
+          npx cap add android
